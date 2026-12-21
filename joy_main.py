@@ -51,7 +51,7 @@ class Joystick:
             "Relay_3":0,
             "Relay_4":0,
             "Arm_toggle":0,
-            "Mode":self.settings["driving_modes"]["default"],
+            "driving_mode":self.settings["driving_modes"]["default"],
         }
     def connect(self):
         idx = self.settings.get("joystick_index", 0)

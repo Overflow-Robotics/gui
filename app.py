@@ -216,7 +216,7 @@ class Vehicle:
                 connected, m = self._read_joystick()
                 live = connected and m is not None                      # sticks and buttons count
                 values = ([m["surge"], m["sway"], m["heave"], m["yaw"], m["roll"]] if live else [0.0] * 5)
-                self.cube.set_manual(*values)                           # also zeros: keeps the control stream alive
+                self.cube.set_manual(*values,m["driving_mode"])                           # also zeros: keeps the control stream alive
                 self.sent = [float(v) for v in values]
                 if live:
                     for i in range(4):
