@@ -216,7 +216,8 @@ class Vehicle:
                 connected, m = self._read_joystick()
                 live = connected and m is not None                      # sticks and buttons count
                 values = ([m["surge"], m["sway"], m["heave"], m["yaw"], m["roll"]] if live else [0.0] * 5)
-                self.cube.set_manual(*values,m["driving_mode"])                           # also zeros: keeps the control stream alive
+                driving_mode = self.joy.modes_list[self.joy.current_mode_id]
+                self.cube.set_manual(*values,driving_mode)                           # also zeros: keeps the control stream alive
                 self.sent = [float(v) for v in values]
                 if live:
                     for i in range(4):
@@ -246,6 +247,7 @@ class Vehicle:
                 self.log.add(f"Joystick thread error: {type(e).__name__}: {e}")
                 self.sent = [0.0] * 5
                 self.joystick_connected == False
+                import traceback; traceback.print_exc()
                 try:
                     self.cube.set_manual(0, 0, 0, 0, 0)
                 except Exception:
