@@ -231,7 +231,7 @@ class Vehicle:
                         self.log.add("Joystick connected")
                     elif was_connected:
                         self.log.add("Joystick DISCONNECTED: zeros are sent" + (", disarming" if disarm_rule else ""))
-                        self.joystick_connected == False
+                        self.joystick_connected = False
                     else:
                         self.log.add("No joystick found")
                     was_connected = connected

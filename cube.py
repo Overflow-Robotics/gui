@@ -312,7 +312,7 @@ class Cube:
             self._leak = False
 
     # ---------------------------------------------------------------- commands (all return at once)
-    def set_manual(self, surge=0.0, sway=0.0, heave=0.0, yaw=0.0, roll=0.0,driving_mode="normal"):
+    def set_manual(self, surge=0.0, sway=0.0, heave=0.0, yaw=0.0, roll=0.0,driving_mode="normal",speed=1.0):
         """Your sticks, each -1 to +1 (heave + = up). Call it often (e.g. 50x per second).
         If you stop calling it for neutral_timeout_s, the Cube gets neutral controls instead.
         The first call starts the control stream. Returns True if a Cube has been found."""

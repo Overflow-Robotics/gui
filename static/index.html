@@ -28,7 +28,12 @@
    =================================================================== */
 /* display: contents = the section's rows and log sit directly in the side panel, so the Jetson log can share height with the Cube log */
 .jetson { display: contents; }
-.jrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 28px; margin-bottom: 6px; }
+.jrow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 22px; margin-bottom: 5px; }
+.jhead { gap: 14px; }
+.jtemps { margin-left: auto; font-family: "Chakra Petch", sans-serif; font-weight: 600; font-size: 11px; }
+.jtemps .v { color: var(--hud); margin-right: 6px; }
+.jbtns .jbtn { height: 22px; padding: 0 8px; font-size: 11px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ===================================================================
    STEP 2: CAMERAS
@@ -41,6 +46,8 @@
 .cams.focus { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) 24%; }
 
 .slot { position: relative; background: var(--transp-bg); border-radius: var(--radius); overflow: hidden; min-height: 0; min-width: 0; cursor: pointer; }
+.panel { order: 1; min-height: 0; min-width: 0; overflow: auto; background: var(--transp-bg); box-shadow: inset 0 0 0 1px var(--hud-edge); }
+.cams.focus .panel { grid-row: 2; }
 .slot:hover { outline: 2px solid var(--text); outline-offset: -2px; }
 .slot.focused:hover { outline-color: var(--line); }
 .slot canvas, .slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
@@ -87,10 +94,12 @@
 /* ===================================================================
    STEP 4: ATTITUDE (roll, pitch, yaw as vehicle drawings, compact size)
    =================================================================== */
-.temps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; white-space: nowrap; font-size: 14px; text-align: center; }
+.attrow { display: flex; align-items: center; gap: 6px; margin-top: 12px; }
+.temps { flex: none; width: 76px; display: flex; flex-direction: column; gap: 8px; white-space: nowrap; font-size: 13px; text-align: center; border-left: 1px solid var(--line); }
 .temp { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .temp .k, .sent .k { text-transform: uppercase; letter-spacing: .04em; font-size: .86em; }
-.temp .v, .sent .v { font-size: 14px;letter-spacing: 5px; font-family: 'Chakra Petch'; }
+.temps .v { font-size: 13px; letter-spacing: 0; }
+.sent .v { font-size: 14px;letter-spacing: 5px; font-family: 'Chakra Petch'; }
 .sentrow { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 12px; }
 .sent { display: grid; grid-template-columns: repeat(5, 1fr); flex: 0 1 310px; text-align: center; row-gap: 2px; font-size: 14px; }
 .sent .k { color: var(--text); }
@@ -102,7 +111,7 @@
 .joybtn { flex: none; border-radius: var(--radius-sm); height: 22px; padding: 0 6px; font-size: 11px; 
 background: var(--box-dark); border: 1px solid var(--line); cursor: pointer; }
 .motors { display: block; width: 100%; max-width: 480px; margin: 10px auto 0; aspect-ratio: 480 / 132; }
-.attitude { display: block; width: 100%; max-width: 480px; margin: 12px auto 0; aspect-ratio: 480 / 96; }
+.attitude { display: block; flex: 1 1 0; min-width: 0; max-width: 400px; margin: 0 auto; aspect-ratio: 348 / 96; }
 
 .jfan { margin-left: auto; display: flex; align-items: center; gap: 6px; }
 .jfan #jFanModeText:empty { display: none; }
@@ -125,7 +134,7 @@ background: var(--box-dark); border: 1px solid var(--line); cursor: pointer; }
 </header>
 <div class="app">
   <div class="layout">
-    <section class="cams grid" id="cams" aria-label="Cameras"></section>
+    <section class="cams grid" id="cams" aria-label="Cameras"><div class="panel" id="panel"></div></section>
     <aside class="side">
       <div class="controls">
         <div class="field f-arm"><span class="label">Arm</span><button class="armbtn" id="armBtn" type="button"></button></div>
@@ -133,12 +142,12 @@ background: var(--box-dark); border: 1px solid var(--line); cursor: pointer; }
         <div class="field f-select"><span class="label">Select mode</span><select class="modesel" id="modeSel" aria-label="Request a mode"></select></div>
         <div class="field f-mode"><span class="label">Current mode</span><div class="value stack" id="modeNow">---</div></div>
       </div>
-      <canvas class="attitude" id="attitude" width="480" height="96" role="img" aria-label="Attitude and depth"></canvas>
-      <div class="temps" aria-label="Temperatures">
-        <div class="temp"><span class="k">water</span><span class="v" id="tWater">---</span></div>
-        <div class="temp"><span class="k">cube</span><span class="v" id="tCube">---</span></div>
-        <div class="temp"><span class="k">Jetson CPU</span><span class="v" id="tCpu">none</span></div>
-        <div class="temp"><span class="k">Jetson GPU</span><span class="v" id="tGpu">none</span></div>
+      <div class="attrow">
+        <canvas class="attitude" id="attitude" width="348" height="96" role="img" aria-label="Attitude and depth"></canvas>
+        <div class="temps" aria-label="Temperatures">
+          <div class="temp"><span class="k">water</span><span class="v" id="tWater">---</span></div>
+          <div class="temp"><span class="k">cube</span><span class="v" id="tCube">---</span></div>
+        </div>
       </div>
       <div class="sentrow">
         <span class="dot" id="joyDot"></span>
@@ -158,9 +167,15 @@ background: var(--box-dark); border: 1px solid var(--line); cursor: pointer; }
       <div class="log" id="log" role="log" aria-live="polite" aria-label="Cube log"><div class="none">No messages yet</div></div>
       <div class="splitter" id="logSplit" role="separator" aria-orientation="horizontal" aria-label="Resize the Cube and Jetson logs" tabindex="0" title="Drag to resize the logs, double-click to make them equal"></div>
       <section class="jetson" aria-label="Jetson Nano">
-                <div class="jrow">
-          <button class="jbtn" id="jConn" type="button">Connect to Jetson</button>
-          <span class="jstate"><span class="dot" id="jDot"></span><span id="jConnText" aria-live="polite">Disconnected</span></span>
+        <div class="jrow jhead">
+          <span class="jstate" id="jSshState">SSH <span class="dot" id="jDot"></span><span class="sr" id="jConnText" aria-live="polite">Disconnected</span></span>
+          <span class="jstate" id="jCamState">CAM <span class="dot" id="jCamDot"></span><span class="sr" id="jCamText" aria-live="polite">unknown</span></span>
+          <span class="jtemps">CPU <span class="v" id="tCpu">---</span> GPU <span class="v" id="tGpu">---</span></span>
+        </div>
+        <div class="jrow jbtns">
+          <button class="jbtn" id="jConn" type="button">Connect</button>
+          <button class="jbtn" id="jStart" type="button" title="Start cameras" disabled>Start</button>
+          <button class="jbtn" id="jStop" type="button" title="Stop cameras" disabled>Stop</button>
           <span class="jfan">
             <label for="jFanMode">Fan</label>
             <select class="jbtn" id="jFanMode" disabled>
@@ -169,11 +184,6 @@ background: var(--box-dark); border: 1px solid var(--line); cursor: pointer; }
             </select>
             <span id="jFanModeText" aria-live="polite"></span>
           </span>
-        </div>
-        <div class="jrow">
-          <button class="jbtn" id="jStart" type="button" disabled>Start cameras</button>
-          <button class="jbtn" id="jStop" type="button" disabled>Stop cameras</button>
-          <span class="jstate"><span class="dot" id="jCamDot"></span><span id="jCamText" aria-live="polite">unknown</span></span>
         </div>
         <div class="log jlog" id="jlog" role="log" aria-live="polite" aria-label="Jetson log"><div class="none">No Jetson messages yet</div></div>
       </section>
@@ -204,12 +214,12 @@ readTheme();
    focus     = null (2x2 grid) or the box number that is enlarged. Not remembered: the page always starts as a grid.
    Rule: a source is shown in at most one box. Picking a source that is shown elsewhere swaps the two boxes.
    =================================================================== */
-let slots = [0, 1, 2, 3].map((i) => (i < SOURCES.length ? i : null));
+let slots = [0, 1, 2].map((i) => (i < SOURCES.length ? i : null));
 let focus = null;
 try {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
   const shown = (saved || []).filter((v) => v !== null);
-  if (Array.isArray(saved) && saved.length === 4 &&
+  if (Array.isArray(saved) && saved.length === 3 &&
       saved.every((v) => v === null || (Number.isInteger(v) && v >= 0 && v < SOURCES.length)) &&
       new Set(shown).size === shown.length) slots = saved;
 } catch (e) { /* storage not available: keep the default */ }
@@ -228,13 +238,15 @@ function toggleFocus(box) {                  // grid -> enlarge this one; thumbn
   render();
 }
 function showGrid() { if (focus !== null) { focus = null; render(); } }
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") showGrid(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") showGrid();
+  if (["1", "2", "3"].includes(e.key) && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey && !e.target.closest("select, input")) toggleFocus(Number(e.key) - 1);
+});
 
 /* ===================================================================
    BUILD THE FOUR BOXES (once)
    =================================================================== */
 const boxes = [];
-for (let i = 0; i < 4; i++) {
+for (let i = 0; i < 3; i++) {
   const el = document.createElement("figure");
   el.className = "slot";
   el.tabIndex = 0;
@@ -519,7 +531,7 @@ function topView(g) {                                    // from above: square f
 }
 
 const attCanvas = $("attitude"), attCtx = attCanvas.getContext("2d");
-const ATT_W = 480, ATT_H = 96, attDpr = Math.min(window.devicePixelRatio || 1, 2);
+const ATT_W = 348, ATT_H = 96, attDpr = Math.min(window.devicePixelRatio || 1, 2);
 attCanvas.width = ATT_W * attDpr; attCanvas.height = ATT_H * attDpr; attCtx.scale(attDpr, attDpr);
 const attShown = { roll: 0, pitch: 0, yaw: 0, depth: 0 };   // what is on the screen right now
 let attTarget = null;                                    // attitude the Cube last reported (null = no data)
@@ -681,10 +693,12 @@ function drawJetson() {
   const linked = j.ssh === "connected";
   setText($("jConnText"), SSH_TEXT[j.ssh] || j.ssh);
   $("jDot").className = "dot " + (SSH_DOT[j.ssh] || "");
-  setText($("jConn"), linked ? "Disconnect" : j.ssh === "connecting" ? "Click to retry" : "Connect to Jetson");
+  setText($("jConn"), linked ? "Disconnect" : j.ssh === "connecting" ? "Retry" : "Connect");
+  $("jSshState").title = "SSH: " + (SSH_TEXT[j.ssh] || j.ssh);
   $("jConn").disabled = false;                       // always clickable: a stuck attempt can always be re-issued
   const cam = linked ? j.cameras : "unknown";
   setText($("jCamText"), CAM_TEXT[cam] || cam);
+  $("jCamState").title = "Cameras: " + (CAM_TEXT[cam] || cam);
   $("jCamDot").className = "dot " + (CAM_DOT[cam] || "");
   $("jStart").disabled = !linked || cam === "running" || cam === "starting" || cam === "stopping";
   $("jStop").disabled = !linked || cam === "stopped" || cam === "stopping";
