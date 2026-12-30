@@ -217,7 +217,7 @@ class Vehicle:
                 live = connected and m is not None                      # sticks and buttons count
                 values = ([m["surge"], m["sway"], m["heave"], m["yaw"], m["roll"]] if live else [0.0] * 5)
                 driving_mode = self.joy.modes_list[self.joy.current_mode_id]
-                self.cube.set_manual(*values,driving_mode)                           # also zeros: keeps the control stream alive
+                self.cube.set_manual(*values,driving_mode,self.joy.speed)                           # also zeros: keeps the control stream alive
                 self.sent = [float(v) for v in values]
                 if live:
                     for i in range(4):
@@ -286,6 +286,7 @@ def create_app(vehicle, jetson, cube_log, jetson_log):
         joy = vehicle.joy
         d["driving_modes"] = list(joy.modes_list) if joy is not None else []
         d["driving_mode"] = joy.modes_list[joy.current_mode_id] if joy is not None else None
+        d["speed"] = joy.speed if joy is not None else None
         return d
 
     @app.route("/api/stream")
@@ -324,7 +325,14 @@ def create_app(vehicle, jetson, cube_log, jetson_log):
         name = (request.get_json(silent=True) or {}).get("name", "")
         ok = vehicle._set_driving_mode(name)
         return answer(ok)
-
+    @app.post("/api/speed")
+    def speed():
+        direction = (request.get_json(silent=True) or {}).get("direction")
+        if vehicle.joy is None or direction not in (1, -1):
+            return answer(False)
+        vehicle.joy.change_speed(direction)
+        return answer(True)
+    
     @app.post("/api/jetson/<action>")
     def jetson_action(action):
         actions = {"connect": jetson.connect, "disconnect": jetson.disconnect,

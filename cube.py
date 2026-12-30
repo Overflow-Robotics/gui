@@ -324,8 +324,9 @@ class Cube:
         elif driving_mode == "reverse":  # reverse driving mode 
             surge,sway,roll = -surge,-sway,-roll
         elif driving_mode == "side": # side driving mode : the rov's head is its right side => roll becomes the pitch
-            surge,sway = sway,-surge
-        values = tuple(max(-1.0, min(1.0, float(v))) for v in (surge, sway, heave, yaw, roll))
+            surge,sway = -sway,surge
+        speed = max(0.0, min(1.0, float(speed)))    
+        values = tuple(max(-1.0, min(1.0, float(v))) * speed for v in (surge, sway, heave, yaw, roll))
         with self._lock:
             self._manual = values
             self._manual_time = time.monotonic()

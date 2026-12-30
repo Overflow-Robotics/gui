@@ -4,7 +4,7 @@ import time
 import pygame
 settings_file = os.path.join(os.path.dirname(os.path.abspath(__file__)),"joystick_settings.json")
 axis_names = ("surge","sway","heave","yaw")
-
+speed_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "speed_state.json")
 def load_settings(path=settings_file):
     try:
         with open(path, encoding="utf-8") as f:
@@ -37,7 +37,7 @@ class Joystick:
         self.modes_len = len(self.modes_list)
         self.current_mode_id = self.modes_list.index(self.settings["driving_modes"]["default"])
         self.speed_cfg = self.settings["speed"]
-        self.speed = self.speed_cfg["default"]
+        self.speed = self.load_speed()
         self.speed_prev = 0
         self.roll_cfg = self.settings["roll"]
         pygame.init()
@@ -56,6 +56,7 @@ class Joystick:
             "Relay_4":0,
             "Arm_toggle":0,
             "driving_mode":self.settings["driving_modes"]["default"],
+            "speed":self.speed
         }
     def connect(self):
         idx = self.settings.get("joystick_index", 0)
@@ -84,7 +85,9 @@ class Joystick:
             self.relay_toggle(self.relay_buttons_indexes)
             self.message["Arm_toggle"] = self.arm_toggle()
             self.cycle_modes()
-            self.message["Mode"] = self.modes_list[self.current_mode_id]
+            self.read_speed()
+            self.message["driving_mode"] = self.modes_list[self.current_mode_id]
+            self.message["speed"] = self.speed
         except pygame.error as e:
             self.last_error = str(e)                  # shows WHY, e.g. "Invalid joystick hat"
             self.set_neutral()
@@ -172,6 +175,22 @@ class Joystick:
         if value != 0 and self.speed_prev == 0:  # one step per press, not 30 per second
             self.change_speed(value)
         self.speed_prev = value
+        self.save_speed()
+    def load_speed(self):
+        c = self.speed_cfg
+        try:
+            with open(speed_file, encoding="utf-8") as f:
+                value = float(json.load(f)["speed"])
+        except (OSError, ValueError, KeyError, TypeError):   # first run or damaged file
+            value = c["default"]
+        return round(max(c["min"], min(c["max"], value)), 2)
+
+    def save_speed(self):
+        try:
+            with open(speed_file, "w", encoding="utf-8") as f:
+                json.dump({"speed": self.speed}, f)
+        except OSError as e:
+            print(f"Could not save the speed: {e}")          # driving must not stop because of this
 
 if __name__ == "__main__":
     joy = Joystick()
@@ -181,7 +200,7 @@ if __name__ == "__main__":
             m = joy.update()
             print(f"\rsurge:{m['surge']:+.2f} sway:{m['sway']:+.2f} heave:{m['heave']:+.2f} "
                   f"yaw:{m['yaw']:+.2f} roll:{m['roll']:+.1f} | relays:{m['Relay_1']}{m['Relay_2']}"
-                  f"{m['Relay_3']}{m['Relay_4']} | arm:{m['Arm_toggle']} | mode:{m["driving_mode"]} "
+                  f"{m['Relay_3']}{m['Relay_4']} | arm:{m['Arm_toggle']} | mode:{m["driving_mode"]} | speed:{joy.speed} "
                   f"{'joystick OK' if joy.js else 'NO JOYSTICK'}   ", end="", flush=True)
             if m["Arm_toggle"]:
                 print("\n>>> ARM / DISARM requested")
