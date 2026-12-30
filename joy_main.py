@@ -96,12 +96,14 @@ class Joystick:
             value = -value
         return max(-1,min(1,value * axis_scale)) 
     def read_roll(self):
-        cfg = self.settings["roll"]
-        sub = cfg["hat_subindex"]
-        if self.js.get_numhats() > 0:
+        roll_data = self.settings["roll"]
+        use_hat = roll_data["use_hat"]
+        if use_hat == 1:
+            sub = roll_data["hat_subindex"]
             value = self.js.get_hat(0)[sub]
         else:  # PS4: the D-pad is buttons
-            neg, pos = (13, 14) if sub == 0 else (12, 11)  # left/right or down/up
+            up,down = roll_data["buttons"][0],roll_data["buttons"][1]
+            neg, pos = down, up
             value = self.js.get_button(pos) - self.js.get_button(neg)
         return value
     def relay_toggle(self,relay_buttons):
