@@ -36,6 +36,10 @@ class Joystick:
         self.modes_list = self.settings["driving_modes"]["order"] 
         self.modes_len = len(self.modes_list)
         self.current_mode_id = self.modes_list.index(self.settings["driving_modes"]["default"])
+        self.speed_cfg = self.settings["speed"]
+        self.speed = self.speed_cfg["default"]
+        self.speed_prev = 0
+        self.roll_cfg = self.settings["roll"]
         pygame.init()
         pygame.joystick.init()
         self.js = None
@@ -58,7 +62,9 @@ class Joystick:
         if pygame.joystick.get_count() > idx:
             self.js = pygame.joystick.Joystick(idx)   # pygame 2 inits it automatically
             self.last_error = None
-
+    def disconnect(self):
+        self.js = None
+        self.set_neutral()
     def update(self):
         for e in pygame.event.get():                  # pumps AND reads events (don't clear them first)
             if e.type == pygame.JOYDEVICEREMOVED:
@@ -96,15 +102,16 @@ class Joystick:
             value = -value
         return max(-1,min(1,value * axis_scale)) 
     def read_roll(self):
-        roll_data = self.settings["roll"]
-        use_hat = roll_data["use_hat"]
+        r = self.roll_cfg
+        use_hat = r["use_hat"]
         if use_hat == 1:
-            sub = roll_data["hat_subindex"]
+            sub = r["hat_subindex"]
             value = self.js.get_hat(0)[sub]
         else:  # PS4: the D-pad is buttons
-            up,down = roll_data["buttons"][0],roll_data["buttons"][1]
+            up,down = r["buttons"][0],r["buttons"][1]
             neg, pos = down, up
             value = self.js.get_button(pos) - self.js.get_button(neg)
+        value = -value if r["invert"] else value
         return value
     def relay_toggle(self,relay_buttons):
         for i,relay_index in enumerate(relay_buttons):
@@ -152,7 +159,19 @@ class Joystick:
         else: 
             self.current_mode_id = self.modes_list.index(mode) 
             return True
-     
+    def change_speed(self, direction):
+        c = self.speed_cfg
+        new = self.speed + direction * c["step"]
+        self.speed = round(max(c["min"], min(c["max"], new)), 2)
+    def read_speed(self):
+        c = self.speed_cfg
+        if c["use_hat"] == 1:
+            value = self.js.get_hat(0)[c["hat_subindex"]]
+        else:
+            value = self.js.get_button(c["buttons"][0]) - self.js.get_button(c["buttons"][1])
+        if value != 0 and self.speed_prev == 0:  # one step per press, not 30 per second
+            self.change_speed(value)
+        self.speed_prev = value
 
 if __name__ == "__main__":
     joy = Joystick()
@@ -162,7 +181,7 @@ if __name__ == "__main__":
             m = joy.update()
             print(f"\rsurge:{m['surge']:+.2f} sway:{m['sway']:+.2f} heave:{m['heave']:+.2f} "
                   f"yaw:{m['yaw']:+.2f} roll:{m['roll']:+.1f} | relays:{m['Relay_1']}{m['Relay_2']}"
-                  f"{m['Relay_3']}{m['Relay_4']} | arm:{m['Arm_toggle']} | mode:{m["Mode"]} "
+                  f"{m['Relay_3']}{m['Relay_4']} | arm:{m['Arm_toggle']} | mode:{m["driving_mode"]} "
                   f"{'joystick OK' if joy.js else 'NO JOYSTICK'}   ", end="", flush=True)
             if m["Arm_toggle"]:
                 print("\n>>> ARM / DISARM requested")
